@@ -1,0 +1,50 @@
+{
+    "name": "create-next-heroui-kit",
+    "version": "0.1.0",
+    "description": "Create a Next.js app with HeroUI pre-integrated — zero config.",
+    "keywords": [
+        "nextjs",
+        "next",
+        "heroui",
+        "hero-ui",
+        "nextui",
+        "cli",
+        "scaffold",
+        "starter",
+        "create-next-app",
+        "tailwind",
+        "redux-toolkit",
+        "zustand"
+    ],
+    "author": "Nikunj Sonigara <nikunjsonigara987@gmail.com>",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/NikunjSonigara/create-next-heroui-kit.git"
+    },
+    "homepage": "https://github.com/NikunjSonigara/create-next-heroui-kit#readme",
+    "bugs": {
+        "url": "https://github.com/NikunjSonigara/create-next-heroui-kit/issues"
+    },
+    "type": "module",
+    "bin": {
+        "create-next-heroui-kit": "bin/index.js"
+    },
+    "files": [
+        "bin",
+        "src",
+        "README.md",
+        "LICENSE"
+    ],
+    "engines": {
+        "node": ">=20.0.0"
+    },
+    "scripts": {
+        "start": "node bin/index.js",
+        "test:local": "node bin/index.js test-app --yes"
+    },
+    "dependencies": {
+        "picocolors": "^1.1.1",
+        "prompts": "^2.4.2"
+    }
+}
