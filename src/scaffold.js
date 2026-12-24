@@ -102,6 +102,57 @@ export async function scaffold(config) {
     if (config.husky) {
         await setupHusky(projectPath, config);
     }
+
+    await createInitialCommit(projectPath, config);
+}
+
+// Compose the initial-commit message, describing what the scaffold actually set
+// up (language, UI library, state management, hooks) so the project's setup
+// commit is self-documenting. The lines depend on the chosen config.
+export function initialCommitMessage(config) {
+    const lines = [
+        `- Next.js App Router (${config.typescript ? "TypeScript" : "JavaScript"})`,
+        `- HeroUI + Tailwind CSS v4 with next-themes (default theme: ${config.defaultTheme || "light"})`,
+    ];
+
+    if (config.state === "redux") lines.push("- Redux Toolkit state management");
+    else if (config.state === "zustand") lines.push("- Zustand state management");
+
+    if (config.husky) lines.push("- Husky + lint-staged + Prettier pre-commit hooks");
+
+    return (
+        "setup the project with the create-next-heroui-kit\n\n" +
+        lines.join("\n") +
+        "\n\n" +
+        "Co-authored-by: Nikunj Sonigara <nikunjsonigara987@gmail.com>"
+    );
+}
+
+// Commit the scaffold so the generated project starts from a clean, tracked
+// baseline (create-next-app's own commit only covers its bare output). Runs last
+// so the whole setup, including any .husky/ hook files, is captured. Best-effort:
+// git commit fails if the user has no git identity configured, so we warn and
+// continue rather than abort an otherwise-successful scaffold. --no-verify skips
+// the freshly-installed pre-commit hook so the baseline commit can't be blocked
+// (or slowed) by lint-staged/tsc.
+async function createInitialCommit(projectPath, config) {
+    console.log();
+    console.log(pc.magenta("◆") + " Creating initial commit...");
+    console.log();
+
+    if (!fs.existsSync(path.join(projectPath, ".git"))) {
+        await run("git", ["init", "-q"], { cwd: projectPath });
+    }
+
+    try {
+        await run("git", ["add", "-A"], { cwd: projectPath });
+        await run("git", ["commit", "--no-verify", "-m", initialCommitMessage(config)], { cwd: projectPath });
+    } catch {
+        console.log(
+            pc.yellow("⚠") +
+                " Skipped the initial commit — configure git user.name and user.email, then commit manually."
+        );
+    }
 }
 
 // pnpm 11 defaults strictDepBuilds=true, so a later `pnpm install` in the
