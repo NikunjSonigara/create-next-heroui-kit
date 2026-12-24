@@ -4,7 +4,7 @@ import { parseArgs, isValidProjectName } from "../src/utils.js";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { aliasPrefixFor, writePnpmBuildConfig, readTemplate } from "../src/scaffold.js";
+import { aliasPrefixFor, writePnpmBuildConfig, readTemplate, initialCommitMessage } from "../src/scaffold.js";
 import { isSupportedNode, MIN_NODE_MAJOR } from "../src/index.js";
 
 test("positional project name is captured", () => {
@@ -179,4 +179,29 @@ test("husky config templates match the previous inline output", () => {
         preCommit.replace("__HOOK_CMD__", "npx lint-staged"),
         `#!/usr/bin/env sh\n. "$(dirname -- "$0")/_/husky.sh"\n\nnpx lint-staged\n`
     );
+});
+
+test("initialCommitMessage summarizes the chosen config and carries the co-author trailer", () => {
+    const msg = initialCommitMessage({ typescript: true, state: "redux", husky: true, defaultTheme: "dark" });
+    assert.match(msg, /^setup the project with the create-next-heroui-kit\n/);
+    assert.match(msg, /- Next\.js App Router \(TypeScript\)/);
+    assert.match(msg, /- HeroUI \+ Tailwind CSS v4 with next-themes \(default theme: dark\)/);
+    assert.match(msg, /- Redux Toolkit state management/);
+    assert.match(msg, /- Husky \+ lint-staged \+ Prettier pre-commit hooks/);
+    // Trailer must be the last block, preceded by a blank line, so git parses it.
+    assert.match(msg, /\n\nCo-authored-by: Nikunj Sonigara <nikunjsonigara987@gmail.com>$/);
+});
+
+test("initialCommitMessage omits optional lines for a minimal config", () => {
+    const msg = initialCommitMessage({ typescript: false, state: "none", husky: false });
+    assert.match(msg, /- Next\.js App Router \(JavaScript\)/);
+    assert.match(msg, /default theme: light/); // falls back when unset
+    assert.doesNotMatch(msg, /state management/);
+    assert.doesNotMatch(msg, /pre-commit hooks/);
+    assert.match(msg, /\n\nCo-authored-by: Nikunj Sonigara <nikunjsonigara987@gmail.com>$/);
+});
+
+test("initialCommitMessage handles zustand", () => {
+    const msg = initialCommitMessage({ typescript: true, state: "zustand", husky: false, defaultTheme: "light" });
+    assert.match(msg, /- Zustand state management/);
 });

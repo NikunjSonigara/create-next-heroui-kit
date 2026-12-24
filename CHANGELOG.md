@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-24
+
+### Added
+
+- **Scaffolded projects now get a setup commit.** After setup completes, the
+  generated project is committed (`setup the project with the
+  create-next-heroui-kit`) so it begins from a clean, tracked baseline rather
+  than leaving everything the kit added uncommitted on top of
+  `create-next-app`'s own initial commit. The message summarizes the chosen
+  config. The commit runs with `--no-verify` so the freshly-installed pre-commit
+  hook can't block it, and is best-effort — if no git identity is configured it
+  is skipped with a warning instead of failing the scaffold.
+
 ## [0.3.2] - 2026-12-24
 
 ### Fixed
@@ -93,7 +106,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   state management (Redux Toolkit or Zustand), and Husky + lint-staged +
   Prettier setup.
 
-[Unreleased]: https://github.com/NikunjSonigara/create-next-heroui-kit/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/NikunjSonigara/create-next-heroui-kit/compare/v0.3.3...HEAD
+[0.3.3]: https://github.com/NikunjSonigara/create-next-heroui-kit/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/NikunjSonigara/create-next-heroui-kit/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/NikunjSonigara/create-next-heroui-kit/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/NikunjSonigara/create-next-heroui-kit/compare/v0.2.0...v0.3.0
