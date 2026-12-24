@@ -4,9 +4,9 @@
 [![npm downloads](https://img.shields.io/npm/dm/create-next-heroui-kit.svg)](https://www.npmjs.com/package/create-next-heroui-kit)
 [![license](https://img.shields.io/npm/l/create-next-heroui-kit.svg)](./LICENSE)
 
-> Create a Next.js app with **HeroUI** pre-integrated — zero config.
+> Create a Next.js app with **HeroUI**, **Tailwind CSS v4**, **Redux Toolkit**, and **Husky** pre-integrated — zero config.
 
-One command, a fresh Next.js project, Tailwind CSS v4 configured, HeroUI + `framer-motion` installed, providers wired up, and optional state management + pre-commit hooks out of the box.
+One command: a fresh Next.js project, Tailwind CSS v4 configured, HeroUI + `next-themes` installed, providers wired up, and your state, form and validation libraries plus pre-commit hooks out of the box.
 
 ## Usage
 
@@ -58,7 +58,7 @@ npx create-next-heroui-kit my-app --pnpm
 
 ## Requirements
 
-- Node.js **20+** (Next.js 16 requires it)
+- Node.js **22+** (the generated app's toolchain — pnpm 11, lint-staged — requires it)
 - Network access (to fetch `create-next-app` and HeroUI packages)
 - Works with **npm, pnpm, yarn, bun**. All are tested end-to-end.
 
@@ -68,6 +68,7 @@ npx create-next-heroui-kit my-app --pnpm
 git clone https://github.com/NikunjSonigara/create-next-heroui-kit.git
 cd create-next-heroui-kit
 npm install
+npm test
 node bin/index.js test-app --yes
 ```
 
