@@ -4,7 +4,7 @@ import { parseArgs, isValidProjectName } from "../src/utils.js";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { aliasPrefixFor, writePnpmBuildConfig, readTemplate, initialCommitMessage } from "../src/scaffold.js";
+import { aliasPrefixFor, writePnpmBuildConfig, readTemplate, initialCommitMessage, formPackages } from "../src/scaffold.js";
 import { isSupportedNode, MIN_NODE_MAJOR } from "../src/index.js";
 
 test("positional project name is captured", () => {
@@ -182,21 +182,32 @@ test("husky config templates match the previous inline output", () => {
 });
 
 test("initialCommitMessage summarizes the chosen config and carries the co-author trailer", () => {
-    const msg = initialCommitMessage({ typescript: true, state: "redux", husky: true, defaultTheme: "dark" });
+    const msg = initialCommitMessage({
+        typescript: true,
+        state: "redux",
+        form: "react-hook-form",
+        validation: "zod",
+        husky: true,
+        defaultTheme: "dark",
+    });
     assert.match(msg, /^setup the project with the create-next-heroui-kit\n/);
     assert.match(msg, /- Next\.js App Router \(TypeScript\)/);
     assert.match(msg, /- HeroUI \+ Tailwind CSS v4 with next-themes \(default theme: dark\)/);
     assert.match(msg, /- Redux Toolkit state management/);
+    assert.match(msg, /- React Hook Form form handling/);
+    assert.match(msg, /- Zod schema validation/);
     assert.match(msg, /- Husky \+ lint-staged \+ Prettier pre-commit hooks/);
     // Trailer must be the last block, preceded by a blank line, so git parses it.
     assert.match(msg, /\n\nCo-authored-by: Nikunj Sonigara <nikunjsonigara987@gmail.com>$/);
 });
 
 test("initialCommitMessage omits optional lines for a minimal config", () => {
-    const msg = initialCommitMessage({ typescript: false, state: "none", husky: false });
+    const msg = initialCommitMessage({ typescript: false, state: "none", form: "none", validation: "none", husky: false });
     assert.match(msg, /- Next\.js App Router \(JavaScript\)/);
     assert.match(msg, /default theme: light/); // falls back when unset
     assert.doesNotMatch(msg, /state management/);
+    assert.doesNotMatch(msg, /form handling/);
+    assert.doesNotMatch(msg, /schema validation/);
     assert.doesNotMatch(msg, /pre-commit hooks/);
     assert.match(msg, /\n\nCo-authored-by: Nikunj Sonigara <nikunjsonigara987@gmail.com>$/);
 });
@@ -204,4 +215,29 @@ test("initialCommitMessage omits optional lines for a minimal config", () => {
 test("initialCommitMessage handles zustand", () => {
     const msg = initialCommitMessage({ typescript: true, state: "zustand", husky: false, defaultTheme: "light" });
     assert.match(msg, /- Zustand state management/);
+});
+
+test("--form and --validation are parsed, with rhf as an alias", () => {
+    assert.equal(parseArgs(["--form=formik"]).form, "formik");
+    assert.equal(parseArgs(["--form", "rhf"]).form, "react-hook-form");
+    assert.equal(parseArgs(["--validation=yup"]).validation, "yup");
+    // Unknown values fall through to the prompt/default.
+    assert.equal(parseArgs(["--form=final-form"]).form, undefined);
+    assert.equal(parseArgs(["--validation=joi"]).validation, undefined);
+    assert.equal(parseArgs([]).form, undefined);
+    // The value form must not swallow the project name.
+    assert.equal(parseArgs(["--form", "formik", "my-app"]).projectName, "my-app");
+});
+
+test("formPackages picks the right deps per combo", () => {
+    assert.deepEqual(formPackages({ form: "react-hook-form", validation: "zod" }), [
+        "react-hook-form",
+        "zod",
+        "@hookform/resolvers",
+    ]);
+    assert.deepEqual(formPackages({ form: "formik", validation: "yup" }), ["formik", "yup"]);
+    // No resolver bridge when either half is missing.
+    assert.deepEqual(formPackages({ form: "react-hook-form", validation: "none" }), ["react-hook-form"]);
+    assert.deepEqual(formPackages({ form: "none", validation: "zod" }), ["zod"]);
+    assert.deepEqual(formPackages({ form: "none", validation: "none" }), []);
 });

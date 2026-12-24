@@ -27,7 +27,9 @@ npx create-next-heroui-kit my-app
 3. Adds `@import "@heroui/styles"` and a `dark` Tailwind v4 custom variant to `globals.css`.
 4. Creates a `providers.tsx` with `next-themes` `ThemeProvider` and patches `layout` to use it (with `suppressHydrationWarning`).
 5. Optionally adds state management — **Redux Toolkit** (default) or **Zustand**, with a sample store. Redux is composed into the same `<Providers>` wrapper.
-6. (Optional) Sets up **Husky + lint-staged + Prettier** with a pre-commit hook that runs `eslint --fix` and `prettier --write` on staged files.
+6. Installs your form stack — **React Hook Form** (default) or **Formik**, with **Zod** (default) or **Yup** validation; React Hook Form also gets `@hookform/resolvers` so the two are wired together.
+7. (Optional) Sets up **Husky + lint-staged + Prettier** with a pre-commit hook that runs `eslint --fix` and `prettier --write` on staged files.
+8. Commits the finished setup, so your project starts from a clean, tracked baseline.
 
 You skip the "install Next → read HeroUI docs → edit Tailwind config → wire providers" ritual.
 
@@ -40,6 +42,8 @@ You skip the "install Next → read HeroUI docs → edit Tailwind config → wir
 | `--npm` / `--pnpm` / `--yarn` / `--bun` | Pick your package manager           |
 | `--no-husky`                            | Skip Husky + lint-staged setup      |
 | `--state=<lib>`                         | `redux` (default), `zustand`, `none`|
+| `--form=<lib>`                          | `react-hook-form` (default), `formik`, `none` |
+| `--validation=<lib>`                    | `zod` (default), `yup`, `none`      |
 | `-v, --version`                         | Print version                       |
 | `-h, --help`                            | Show help                           |
 
