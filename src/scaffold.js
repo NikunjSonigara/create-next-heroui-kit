@@ -67,6 +67,15 @@ export async function scaffold(config) {
     }
 }
 
+// Turn a tsconfig-style import alias pattern (e.g. "@/*", "~/*") into the
+// prefix used in import statements ("@", "~"). Falls back to "@" if empty.
+export function aliasPrefixFor(importAlias) {
+    const prefix = String(importAlias || "@/*")
+        .replace(/\*$/, "")
+        .replace(/\/$/, "");
+    return prefix || "@";
+}
+
 function appDirFor(projectPath, config) {
     return config.srcDir ? path.join(projectPath, "src", "app") : path.join(projectPath, "app");
 }
@@ -122,6 +131,7 @@ function writeProviders(projectPath, config) {
     const appDir = appDirFor(projectPath, config);
     const ts = config.typescript;
     const compExt = ts ? "tsx" : "js";
+    const alias = aliasPrefixFor(config.importAlias);
 
     const imports = [
         `import { ThemeProvider as NextThemesProvider } from "next-themes";`,
@@ -129,7 +139,7 @@ function writeProviders(projectPath, config) {
 
     if (config.state === "redux") {
         imports.push(`import { Provider as ReduxProvider } from "react-redux";`);
-        imports.push(`import { store } from "@/store";`);
+        imports.push(`import { store } from "${alias}/store";`);
     }
 
     const signature = ts
