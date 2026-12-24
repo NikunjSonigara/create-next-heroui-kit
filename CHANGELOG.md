@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-24
+
+### Fixed
+
+- **yarn scaffolds no longer abort mid-install.** Yarn Classic treats an
+  `engines` mismatch on any dependency — direct or transitive — as a hard error
+  and aborts, where npm, pnpm, and bun only warn. One transitive package
+  declaring a Node floor above the running version was enough to kill the whole
+  scaffold (observed: `hookified` wanting Node ≥22.18 on Node 22.14, inside
+  `create-next-app`'s own install). Yarn Classic runs now set
+  `YARN_IGNORE_ENGINES` for the whole scaffold — an env var rather than a CLI
+  flag, so it also covers the install `create-next-app` runs itself. Yarn Berry,
+  which has neither the setting nor the behaviour, is left alone.
+- **`lint-staged` is pinned to `^16`.** Its latest major (17) requires
+  Node ≥22.22.1 — above this kit's declared floor (Node ≥22.0.0). npm, pnpm and
+  bun only warn on that mismatch and install it anyway, leaving the pre-commit
+  hook on an unsupported Node; Yarn Classic aborts. `^16` needs only
+  Node ≥20.17, matching the supported range for every package manager.
+
 ## [0.3.1] - 2026-12-24
 
 ### Fixed
@@ -74,7 +93,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   state management (Redux Toolkit or Zustand), and Husky + lint-staged +
   Prettier setup.
 
-[Unreleased]: https://github.com/NikunjSonigara/create-next-heroui-kit/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/NikunjSonigara/create-next-heroui-kit/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/NikunjSonigara/create-next-heroui-kit/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/NikunjSonigara/create-next-heroui-kit/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/NikunjSonigara/create-next-heroui-kit/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/NikunjSonigara/create-next-heroui-kit/compare/v0.1.0...v0.2.0
