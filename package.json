@@ -1,7 +1,7 @@
 {
     "name": "create-next-heroui-kit",
     "version": "0.1.0",
-    "description": "Create a Next.js app with HeroUI pre-integrated — zero config.",
+    "description": "Create a Next.js app with HeroUI, Tailwind CSS v4, Redux Toolkit, and Husky pre-integrated — zero config.",
     "keywords": [
         "nextjs",
         "next",
@@ -37,7 +37,7 @@
         "LICENSE"
     ],
     "engines": {
-        "node": ">=20.0.0"
+        "node": ">=22.0.0"
     },
     "scripts": {
         "start": "node bin/index.js",
