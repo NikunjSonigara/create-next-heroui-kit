@@ -1,8 +1,17 @@
 import path from "node:path";
 import fs from "node:fs";
 import { execSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import pc from "picocolors";
 import { run } from "./utils.js";
+
+const TEMPLATES_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "templates");
+
+// Read a template file shipped with the package. Templates are real, lintable
+// source files; callers apply any substitutions (e.g. the pre-commit hook cmd).
+export function readTemplate(...segments) {
+    return fs.readFileSync(path.join(TEMPLATES_DIR, ...segments), "utf8");
+}
 
 export async function scaffold(config) {
     const cwd = process.cwd();
@@ -220,95 +229,9 @@ async function setupRedux(projectPath, config) {
     const storeDir = storeDirFor(projectPath, config);
     fs.mkdirSync(storeDir, { recursive: true });
 
-    const ts = config.typescript;
-    const storeExt = ts ? "ts" : "js";
-
-    const storeIndex = ts
-        ? `import { configureStore } from "@reduxjs/toolkit";
-import counterReducer from "./counterSlice";
-
-export const store = configureStore({
-  reducer: {
-    counter: counterReducer,
-  },
-});
-
-export type RootState = ReturnType<typeof store.getState>;
-export type AppDispatch = typeof store.dispatch;
-`
-        : `import { configureStore } from "@reduxjs/toolkit";
-import counterReducer from "./counterSlice";
-
-export const store = configureStore({
-  reducer: {
-    counter: counterReducer,
-  },
-});
-`;
-    fs.writeFileSync(path.join(storeDir, `index.${storeExt}`), storeIndex);
-
-    const counterSlice = ts
-        ? `import { createSlice, PayloadAction } from "@reduxjs/toolkit";
-
-interface CounterState {
-  value: number;
-}
-
-const initialState: CounterState = { value: 0 };
-
-const counterSlice = createSlice({
-  name: "counter",
-  initialState,
-  reducers: {
-    increment: (state) => {
-      state.value += 1;
-    },
-    decrement: (state) => {
-      state.value -= 1;
-    },
-    incrementByAmount: (state, action: PayloadAction<number>) => {
-      state.value += action.payload;
-    },
-  },
-});
-
-export const { increment, decrement, incrementByAmount } = counterSlice.actions;
-export default counterSlice.reducer;
-`
-        : `import { createSlice } from "@reduxjs/toolkit";
-
-const initialState = { value: 0 };
-
-const counterSlice = createSlice({
-  name: "counter",
-  initialState,
-  reducers: {
-    increment: (state) => {
-      state.value += 1;
-    },
-    decrement: (state) => {
-      state.value -= 1;
-    },
-    incrementByAmount: (state, action) => {
-      state.value += action.payload;
-    },
-  },
-});
-
-export const { increment, decrement, incrementByAmount } = counterSlice.actions;
-export default counterSlice.reducer;
-`;
-    fs.writeFileSync(path.join(storeDir, `counterSlice.${storeExt}`), counterSlice);
-
-    if (ts) {
-        const hooks = `import { useDispatch, useSelector } from "react-redux";
-import type { TypedUseSelectorHook } from "react-redux";
-import type { RootState, AppDispatch } from "./index";
-
-export const useAppDispatch: () => AppDispatch = useDispatch;
-export const useAppSelector: TypedUseSelectorHook<RootState> = useSelector;
-`;
-        fs.writeFileSync(path.join(storeDir, "hooks.ts"), hooks);
+    const ext = config.typescript ? "ts" : "js";
+    for (const name of ["index", "counterSlice", "hooks"]) {
+        fs.writeFileSync(path.join(storeDir, `${name}.${ext}`), readTemplate("redux", `${name}.${ext}`));
     }
 }
 
@@ -323,35 +246,8 @@ async function setupZustand(projectPath, config) {
     const storeDir = storeDirFor(projectPath, config);
     fs.mkdirSync(storeDir, { recursive: true });
 
-    const ts = config.typescript;
-    const ext = ts ? "ts" : "js";
-    const contents = ts
-        ? `import { create } from "zustand";
-
-interface CounterState {
-  count: number;
-  increment: () => void;
-  decrement: () => void;
-  reset: () => void;
-}
-
-export const useCounterStore = create<CounterState>((set) => ({
-  count: 0,
-  increment: () => set((s) => ({ count: s.count + 1 })),
-  decrement: () => set((s) => ({ count: s.count - 1 })),
-  reset: () => set({ count: 0 }),
-}));
-`
-        : `import { create } from "zustand";
-
-export const useCounterStore = create((set) => ({
-  count: 0,
-  increment: () => set((s) => ({ count: s.count + 1 })),
-  decrement: () => set((s) => ({ count: s.count - 1 })),
-  reset: () => set({ count: 0 }),
-}));
-`;
-    fs.writeFileSync(path.join(storeDir, `useCounterStore.${ext}`), contents);
+    const ext = config.typescript ? "ts" : "js";
+    fs.writeFileSync(path.join(storeDir, `useCounterStore.${ext}`), readTemplate("zustand", `useCounterStore.${ext}`));
 }
 
 function patchLayoutWithProviders(projectPath, config) {
@@ -425,10 +321,10 @@ async function setupHusky(projectPath, config) {
     delete pkg["lint-staged"];
     fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + "\n");
 
-    const runner = runnerFor(config.packageManager);
-    await run(runner.cmd, [...runner.args, "husky", "install"], {
-        cwd: projectPath,
-    });
+    // Always npx: `yarn dlx` only exists in Yarn Berry (Yarn Classic 1.x fails
+    // with "Command not found"), and husky is already a local devDependency
+    // here, so npx runs the installed binary without fetching anything.
+    await run("npx", ["husky", "install"], { cwd: projectPath });
 
     await run("git", ["config", "core.hooksPath", ".husky"], { cwd: projectPath });
 
@@ -438,13 +334,8 @@ async function setupHusky(projectPath, config) {
     const hookCmd = config.typescript
         ? "npx tsc --noEmit && npx lint-staged"
         : "npx lint-staged";
-    const preCommit = `#!/usr/bin/env sh
-. "$(dirname -- "$0")/_/husky.sh"
-
-${hookCmd}
-`;
     const preCommitPath = path.join(huskyDir, "pre-commit");
-    fs.writeFileSync(preCommitPath, preCommit);
+    fs.writeFileSync(preCommitPath, readTemplate("husky", "pre-commit").replace("__HOOK_CMD__", hookCmd));
     fs.chmodSync(preCommitPath, 0o755);
 
     const jsGlob = config.typescript ? "*.{js,jsx,ts,tsx}" : "*.{js,jsx}";
@@ -457,31 +348,8 @@ ${hookCmd}
         JSON.stringify(lintStagedConfig, null, 2) + "\n"
     );
 
-    const prettierrc = {
-        semi: true,
-        singleQuote: false,
-        tabWidth: 2,
-        trailingComma: "es5",
-        printWidth: 100,
-        arrowParens: "always",
-        endOfLine: "lf",
-    };
-    fs.writeFileSync(path.join(projectPath, ".prettierrc"), JSON.stringify(prettierrc, null, 2) + "\n");
-
-    const prettierIgnore = [
-        "node_modules",
-        ".next",
-        "out",
-        "build",
-        "dist",
-        "coverage",
-        "package-lock.json",
-        "pnpm-lock.yaml",
-        "yarn.lock",
-        "bun.lockb",
-        "",
-    ].join("\n");
-    fs.writeFileSync(path.join(projectPath, ".prettierignore"), prettierIgnore);
+    fs.writeFileSync(path.join(projectPath, ".prettierrc"), readTemplate("husky", "prettierrc.json"));
+    fs.writeFileSync(path.join(projectPath, ".prettierignore"), readTemplate("husky", "prettierignore"));
 }
 
 function installerFor(pm, dev = true) {
@@ -496,8 +364,4 @@ function installerFor(pm, dev = true) {
         default:
             return { cmd: "npm", args: dev ? ["install", "-D"] : ["install"] };
     }
-}
-
-function runnerFor(_pm) {
-    return { cmd: "npx", args: [] };
 }
