@@ -76,6 +76,10 @@ node bin/index.js test-app --yes
 
 Issues and PRs welcome at [github.com/NikunjSonigara/create-next-heroui-kit](https://github.com/NikunjSonigara/create-next-heroui-kit).
 
+## Changelog
+
+See [CHANGELOG.md](./CHANGELOG.md) for release history.
+
 ## License
 
 MIT
