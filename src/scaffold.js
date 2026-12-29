@@ -25,6 +25,20 @@ export async function scaffold(config) {
         process.env.pnpm_config_strict_dep_builds = "false";
     }
 
+    // Yarn Classic treats an `engines` mismatch on any dependency (direct or
+    // transitive) as a hard error and aborts, whereas npm/pnpm/bun only warn —
+    // so a single transitive package declaring a Node floor above the running
+    // version kills the whole scaffold. Set this as an env var rather than a CLI
+    // flag so it also reaches the install that create-next-app runs itself.
+    // Berry has neither the setting nor the behaviour, so only do it on 1.x.
+    if (
+        config.packageManager === "yarn" &&
+        yarnVersion().startsWith("1.") &&
+        process.env.YARN_IGNORE_ENGINES === undefined
+    ) {
+        process.env.YARN_IGNORE_ENGINES = "1";
+    }
+
     if (fs.existsSync(projectPath) && fs.readdirSync(projectPath).length > 0) {
         throw new Error(`Directory "${config.projectName}" already exists and is not empty.`);
     }
@@ -132,16 +146,23 @@ function storeDirFor(projectPath, config) {
     return config.srcDir ? path.join(projectPath, "src", "store") : path.join(projectPath, "store");
 }
 
+let yarnVersionCache;
+function yarnVersion() {
+    if (yarnVersionCache === undefined) {
+        try {
+            yarnVersionCache = execSync("yarn --version", { encoding: "utf8" }).trim().split("\n").pop();
+        } catch {
+            yarnVersionCache = "";
+        }
+    }
+    return yarnVersionCache;
+}
+
 function pinYarnPackageManager(projectPath) {
     const pkgPath = path.join(projectPath, "package.json");
     const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
     if (pkg.packageManager) return;
-    let version;
-    try {
-        version = execSync("yarn --version", { encoding: "utf8" }).trim().split("\n").pop();
-    } catch {
-        return;
-    }
+    const version = yarnVersion();
     if (!version) return;
     pkg.packageManager = `yarn@${version}`;
     fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + "\n");
@@ -302,9 +323,14 @@ async function setupHusky(projectPath, config) {
     }
 
     const installer = installerFor(config.packageManager, true);
+    // Pin lint-staged to ^16: its latest major (17) requires Node >=22.22.1,
+    // which is above this kit's declared Node floor (>=22.0.0). npm/pnpm/bun
+    // only warn on that engine mismatch and install it anyway, leaving the
+    // pre-commit hook on an unsupported Node; yarn classic aborts outright.
+    // ^16 needs only Node >=20.17, so it works across every supported version.
     await run(
         installer.cmd,
-        [...installer.args, "husky@^8", "lint-staged", "prettier"],
+        [...installer.args, "husky@^8", "lint-staged@^16", "prettier"],
         { cwd: projectPath }
     );
 
@@ -357,6 +383,8 @@ function installerFor(pm, dev = true) {
         case "pnpm":
             return { cmd: "pnpm", args: dev ? ["add", "-D"] : ["add"] };
         case "yarn":
+            // Engine mismatches are handled via YARN_IGNORE_ENGINES in scaffold(),
+            // so every yarn invocation here (and create-next-app's own) is covered.
             return { cmd: "yarn", args: dev ? ["add", "-D"] : ["add"] };
         case "bun":
             return { cmd: "bun", args: dev ? ["add", "-d"] : ["add"] };
